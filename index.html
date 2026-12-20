@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlaySub Web — Tarayıcıda Anlık Oyun & Ekran Çeviri Uygulaması</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+    :root {
+      --bg: #050811;
+      --surface: #0B1120;
+      --card: #121A2F;
+      --card-hover: #18233F;
+      --border: #1E2C4A;
+      --blue: #38BDF8;
+      --purple: #A855F7;
+      --green: #22C55E;
+      --red: #EF4444;
+      --amber: #FBBF24;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+    }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* App Navbar */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(5, 8, 17, 0.94);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 5%;
+      display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); cursor: pointer; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--blue), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 16px; color: #050811;
+    }
+    .brand-name { font-size: 19px; font-weight: 800; letter-spacing: -0.5px; }
+    .brand-name span { color: var(--blue); }
+
+    .nav-tabs { display: flex; gap: 6px; list-style: none; flex-wrap: wrap; }
+    .nav-tab {
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      padding: 8px 14px; border-radius: 9px; font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .nav-tab:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .nav-tab.active {
+      color: var(--blue); background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .nav-cta {
+      background: linear-gradient(90deg, var(--blue), var(--purple));
+      color: #050811; padding: 9px 18px; border-radius: 9px;
+      font-size: 13px; font-weight: 800; border: none; cursor: pointer; transition: 0.2s;
+    }
+    .nav-cta:hover { opacity: 0.92; transform: translateY(-1px); }
+
+    /* Views (Page by Page) */
+    main { flex: 1; }
+    .page-view {
+      display: none;
+      min-height: calc(100vh - 130px);
+      padding: 46px 5% 64px;
+      animation: fadeSlide 0.28s ease;
+    }
+    .page-view.active { display: block; }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: linear-gradient(90deg, var(--blue), var(--purple));
+      color: #050811; padding: 12px 22px; border-radius: 10px;
+      font-size: 14px; font-weight: 800; border: none; cursor: pointer; transition: 0.2s;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-outline {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 12px 22px; border-radius: 10px; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-outline:hover { border-color: var(--blue); }
+    .btn-green { background: var(--green); color: #050811; padding: 10px 18px; border-radius: 9px; font-weight: 800; font-size: 13px; border: none; cursor: pointer; }
+    .btn-red { background: var(--red); color: #fff; padding: 10px 18px; border-radius: 9px; font-weight: 800; font-size: 13px; border: none; cursor: pointer; }
+
+    /* Page Header */
+    .page-head { max-width: 760px; margin-bottom: 32px; }
+    .page-head .eyebrow { color: var(--blue); font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+    .page-head h2 { font-size: 34px; font-weight: 900; margin: 6px 0 10px; letter-spacing: -0.6px; }
+    .page-head p { color: var(--muted); font-size: 15px; }
+
+    /* HOME VIEW */
+    .hero {
+      display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 44px; align-items: center;
+      padding-top: 26px;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35);
+      color: var(--green); padding: 5px 12px; border-radius: 20px;
+      font-size: 12px; font-weight: 700; margin-bottom: 18px;
+    }
+    .hero h1 { font-size: 48px; font-weight: 900; line-height: 1.12; letter-spacing: -1px; margin-bottom: 18px; }
+    .hero h1 .grad {
+      background: linear-gradient(90deg, var(--blue), var(--purple));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero p { font-size: 16px; color: var(--muted); max-width: 530px; margin-bottom: 26px; }
+    .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
+    .hero-stats { display: flex; gap: 28px; border-top: 1px solid var(--border); padding-top: 20px; }
+    .h-stat strong { display: block; font-size: 22px; font-weight: 900; }
+    .h-stat span { font-size: 12px; color: var(--muted); }
+
+    .quick-nav-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .q-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; cursor: pointer; transition: 0.2s;
+    }
+    .q-card:hover { border-color: var(--blue); transform: translateY(-3px); background: var(--card-hover); }
+    .q-card .q-icon { font-size: 24px; margin-bottom: 10px; }
+    .q-card h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+    .q-card p { font-size: 12.5px; color: var(--muted); }
+
+    /* HOW IT WORKS / SIMULATOR VIEW */
+    .sim-layout { display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 24px; align-items: start; }
+    .sim-window {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    }
+    .win-bar {
+      height: 36px; background: #070B16; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+      font-size: 12px; color: var(--muted);
+    }
+    .win-dots { display: flex; gap: 6px; }
+    .win-dots span { width: 10px; height: 10px; border-radius: 50%; }
+    .win-dots span:nth-child(1) { background: #EF4444; }
+    .win-dots span:nth-child(2) { background: #F59E0B; }
+    .win-dots span:nth-child(3) { background: #22C55E; }
+
+    .game-screen {
+      padding: 22px; min-height: 350px; position: relative;
+      background: linear-gradient(145deg, #16223B, #0B1120);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .status-strip { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .pill.idle { background: rgba(148, 163, 184, 0.16); color: #CBD5E1; }
+    .pill.running { background: rgba(34, 197, 94, 0.18); color: var(--green); border: 1px solid rgba(34,197,94,0.4); }
+    .pill.paused { background: rgba(251, 191, 36, 0.18); color: var(--amber); }
+
+    .ocr-box {
+      background: rgba(5, 8, 17, 0.85); border: 1.5px dashed #334155;
+      padding: 14px 16px; border-radius: 10px; font-size: 14px; color: #E2E8F0;
+      margin-top: 34px; transition: 0.25s;
+    }
+    .ocr-box.scanning { border-color: var(--blue); box-shadow: 0 0 18px rgba(56, 189, 248, 0.22); }
+    .tr-overlay {
+      background: rgba(18, 26, 47, 0.94); border: 1.5px solid var(--purple);
+      padding: 14px 16px; border-radius: 10px; margin-top: 12px;
+      box-shadow: 0 12px 26px rgba(168, 85, 247, 0.25);
+      transition: 0.25s; pointer-events: none;
+    }
+    .tr-overlay.hidden { opacity: 0.15; filter: blur(1px); }
+    .tr-overlay p { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .tr-overlay small { font-size: 11px; color: #C084FC; font-weight: 700; }
+
+    .sim-toolbar {
+      display: flex; gap: 10px; padding: 14px 18px; background: #070B16;
+      border-top: 1px solid var(--border); flex-wrap: wrap; align-items: center;
+    }
+    .sim-side { display: flex; flex-direction: column; gap: 16px; }
+    .panel-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    }
+    .panel-card h4 { font-size: 14px; font-weight: 800; color: var(--blue); margin-bottom: 10px; }
+    .log-list {
+      font-family: Consolas, monospace; font-size: 11.5px; color: #CBD5E1;
+      max-height: 170px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+    }
+    .log-item { background: var(--bg); padding: 6px 8px; border-radius: 6px; border-left: 3px solid var(--blue); }
+    .log-item.ok { border-left-color: var(--green); }
+    .log-item.warn { border-left-color: var(--amber); }
+
+    .steps-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+    .step-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; cursor: pointer; transition: 0.2s;
+    }
+    .step-card.active { border-color: var(--purple); background: linear-gradient(160deg, #171E36, #121A2F); }
+    .step-card h3 { font-size: 15px; margin-bottom: 4px; }
+    .step-card p { font-size: 12.5px; color: var(--muted); }
+
+    /* DETAILED IN-GAME OVERLAY GUIDE */
+    .guide-section { margin-top: 42px; }
+    .guide-title { font-size: 22px; font-weight: 900; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+    .guide-sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 28px; }
+    .info-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    }
+    .info-card h4 { font-size: 15.5px; font-weight: 800; color: var(--text); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+    .info-card p { font-size: 13.5px; color: #CBD5E1; }
+
+    .usage-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+    .u-step {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+    }
+    .u-num {
+      width: 28px; height: 28px; border-radius: 50%; background: rgba(56, 189, 248, 0.16);
+      color: var(--blue); font-weight: 900; font-size: 13px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px;
+    }
+    .u-step h5 { font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+    .u-step p { font-size: 12.5px; color: var(--muted); }
+
+    .hotkeys-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .hk-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .hk-key {
+      background: #070B16; border: 1px solid var(--blue); color: var(--blue);
+      padding: 6px 12px; border-radius: 8px; font-family: Consolas, monospace; font-size: 12.5px; font-weight: 800; white-space: nowrap;
+    }
+    .hk-card p { font-size: 12.5px; color: #CBD5E1; }
+
+    /* GAMES VIEW */
+    .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+    .f-chip {
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .f-chip.active, .f-chip:hover { border-color: var(--blue); color: var(--blue); background: rgba(56, 189, 248, 0.12); }
+    .search-input {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 14px; border-radius: 9px; font-size: 13px; outline: none; min-width: 240px; margin-left: auto;
+    }
+    .search-input:focus { border-color: var(--blue); }
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+      width: 100%;
+    }
+    .g-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; cursor: pointer; transition: 0.2s;
+      display: flex; flex-direction: column;
+    }
+    .g-card:hover { border-color: var(--purple); transform: translateY(-3px); }
+    .g-cover {
+      aspect-ratio: 16 / 10;
+      width: 100%;
+      background: #070B16;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .g-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      display: block;
+      transition: transform 0.28s ease;
+    }
+    .g-card:hover .g-cover img {
+      transform: scale(1.04);
+    }
+    .g-fallback {
+      position: absolute; font-size: 12px; color: #CBD5E1; text-align: center; padding: 12px;
+      background: rgba(11, 17, 32, 0.85); border: 1px dashed var(--blue); border-radius: 8px; display: none;
+    }
+    .g-body { padding: 12px 14px; }
+    .g-title { font-size: 14.5px; font-weight: 700; margin-bottom: 6px; }
+    .g-meta { display: flex; gap: 6px; margin-bottom: 8px; }
+    .badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .badge.blue { background: rgba(56, 189, 248, 0.15); color: var(--blue); }
+    .badge.green { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+    .g-platform { font-size: 12px; color: var(--muted); }
+
+    /* PRICING VIEW */
+    .pricing-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; max-width: 840px; }
+    .p-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 30px; }
+    .p-card.featured { border: 1.5px solid var(--purple); background: linear-gradient(160deg, #161F38, #121A2F); }
+    .p-label { font-size: 12px; font-weight: 800; color: var(--blue); text-transform: uppercase; letter-spacing: 0.8px; }
+    .p-card.featured .p-label { color: #C084FC; }
+    .p-price { font-size: 38px; font-weight: 900; margin: 10px 0 4px; }
+    .p-price span { font-size: 14px; color: var(--muted); font-weight: 600; }
+    .p-list { list-style: none; margin: 20px 0 24px; }
+    .p-list li { font-size: 14px; color: #CBD5E1; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+    .p-list li::before { content: "✓"; color: var(--green); font-weight: 900; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(3, 5, 12, 0.82); backdrop-filter: blur(8px);
+      display: none; justify-content: center; align-items: center; z-index: 200; padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 480px; padding: 26px; position: relative;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+    }
+    .modal-close {
+      position: absolute; top: 14px; right: 16px; background: transparent;
+      border: none; color: var(--muted); font-size: 20px; cursor: pointer;
+    }
+    .modal h3 { font-size: 20px; font-weight: 800; margin-bottom: 8px; }
+    .modal p { font-size: 13.5px; color: #CBD5E1; margin-bottom: 16px; }
+    .modal-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 16px; font-size: 13px;
+    }
+
+    footer {
+      background: #03050C; border-top: 1px solid var(--border);
+      padding: 24px 5%; display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--muted);
+    }
+
+    @media (max-width: 960px) {
+      .hero, .sim-layout, .info-grid { grid-template-columns: 1fr; }
+      .steps-row, .hotkeys-grid, .games-grid { grid-template-columns: 1fr 1fr; }
+      .usage-steps { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .pricing-grid, .steps-row, .quick-nav-cards, .usage-steps, .hotkeys-grid, .games-grid { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 34px; }
+      .search-input { width: 100%; margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Üst Menü (Sayfa Sekmeleri) -->
+  <nav>
+    <div class="brand" onclick="navigateTo('home')">
+      <div class="logo">PS</div>
+      <div class="brand-name">Play<span>Sub</span> Web</div>
+    </div>
+
+    <ul class="nav-tabs">
+      <li><button class="nav-tab active" data-page="home" onclick="navigateTo('home')">🏠 Ana Sayfa</button></li>
+      <li><button class="nav-tab" data-page="simulator" onclick="navigateTo('simulator')">⚙️ Nasıl Çalışır? (Canlı Demo)</button></li>
+      <li><button class="nav-tab" data-page="games" onclick="navigateTo('games')">🎮 Oyun Kütüphanesi</button></li>
+      <li><button class="nav-tab" data-page="pricing" onclick="navigateTo('pricing')">💎 Fiyatlandırma</button></li>
+    </ul>
+
+    <button class="nav-cta" onclick="openDownloadModal()">Web Uygulamasını Başlat</button>
+  </nav>
+
+  <main>
+    <!-- 1. SAYFA: ANA SAYFA -->
+    <section id="page-home" class="page-view active">
+      <div class="hero">
+        <div>
+          <div class="hero-badge">● Kurulumsuz Web Uygulaması • Tarayıcı Tabanlı (Chrome / Edge / Safari)</div>
+          <h1>Ekrandaki her yazı, <span class="grad">olduğu yerde Türkçe.</span></h1>
+          <p>PlaySub Web, bilgisayarınıza hiçbir kurulum yapmadan doğrudan tarayıcı üzerinden ekran, yayın ve oyun içi diyalogları yapay zeka destekli OCR motoruyla 0.1 saniye gecikmeyle anlık Türkçeye çevirir.</p>
+          <div class="hero-btns">
+            <button class="btn-primary" onclick="navigateTo('simulator')">⚙️ Canlı Çalışma Demosunu Aç</button>
+            <button class="btn-outline" onclick="navigateTo('games')">🎮 Desteklenen Oyunlar</button>
+          </div>
+          <div class="hero-stats">
+            <div class="h-stat"><strong>0.1 sn</strong><span>Ortalama Gecikme</span></div>
+            <div class="h-stat"><strong>%0</strong><span>Ban Riski</span></div>
+            <div class="h-stat"><strong>%1.2</strong><span>GPU Kullanımı</span></div>
+          </div>
+        </div>
+
+        <div class="quick-nav-cards">
+          <div class="q-card" onclick="navigateTo('simulator')">
+            <div class="q-icon">▶️</div>
+            <h3>Nasıl Çalışır?</h3>
+            <p>Başlat / Durdur kontrollü simülatör ve oyun içi kullanım rehberi.</p>
+          </div>
+          <div class="q-card" onclick="navigateTo('games')">
+            <div class="q-icon">🗂️</div>
+            <h3>Oyun Kütüphanesi</h3>
+            <p>Özel çeviri profili hazır PC oyunlarını filtrele ve incele.</p>
+          </div>
+          <div class="q-card" onclick="navigateTo('pricing')">
+            <div class="q-icon">💎</div>
+            <h3>Fiyatlandırma</h3>
+            <p>Aylık 249 TL veya ömür boyu 1.999 TL lisans planlarını gör.</p>
+          </div>
+          <div class="q-card" onclick="openDownloadModal()">
+            <div class="q-icon">⬇️</div>
+            <h3>Web Uygulamasını Aç</h3>
+            <p>Kurulum gerektirmeden doğrudan tarayıcıda canlı çeviri başlat.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. SAYFA: NASIL ÇALIŞIR? (BAŞLAT / DURDUR SİMÜLATÖRÜ + DETAYLI KULLANIM REHBERİ) -->
+    <section id="page-simulator" class="page-view">
+      <div class="page-head">
+        <div class="eyebrow">Canlı Uygulama Simülatörü & Kullanım Rehberi</div>
+        <h2>PlaySub Web Çalışma Mekanizması</h2>
+        <p>Aşağıdaki <strong>Başlat / Durdur</strong> kontrolleriyle motoru test edebilir, hemen altında ise oyunda nasıl göründüğünü ve nasıl kullanıldığını adım adım inceleyebilirsin.</p>
+      </div>
+
+      <div class="sim-layout">
+        <div class="sim-window">
+          <div class="win-bar">
+            <div class="win-dots"><span></span><span></span><span></span></div>
+            <span>PlaySub Web Live Engine v1.0</span>
+            <span id="sim-clock">ALT+T</span>
+          </div>
+
+          <div class="game-screen">
+            <div class="status-strip">
+              <span id="sim-pill" class="pill idle">● MOTOR BEKLEMEDE</span>
+              <span style="font-size:12px; color:#94A3B8;" id="sim-fps">FPS: 144 • GPU: %0.1</span>
+            </div>
+
+            <div>
+              <div id="ocr-box" class="ocr-box">
+                <div style="font-size:11px; color:var(--blue); font-weight:800; margin-bottom:4px;">ALGILANAN OYUN METNİ (OCR BÖLGESİ)</div>
+                <div id="sim-en-text">The elder whispered: "The ancient crystal has awakened once more, beware the shadows..."</div>
+              </div>
+
+              <div id="tr-overlay" class="tr-overlay hidden">
+                <p id="sim-tr-text">Yaşlı fısıldadı: "Kadim kristal bir kez daha uyandı, gölgelere dikkat et..."</p>
+                <small id="sim-meta">PlaySub Yerel AI Motoru • EN → TR • Gecikme: 0.09 sn</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-toolbar">
+            <button id="btn-start" class="btn-green" onclick="startEngine()">▶ Başlat</button>
+            <button id="btn-stop" class="btn-red" onclick="stopEngine()" disabled style="opacity:0.5;">⏹ Durdur</button>
+            <button class="btn-outline" style="padding:9px 14px; font-size:12px;" onclick="nextSimScene()">Sonraki Sahne →</button>
+            <button id="btn-overlay-toggle" class="btn-outline" style="padding:9px 14px; font-size:12px; margin-left:auto;" onclick="toggleOverlayVisibility()">Katman: AÇIK</button>
+          </div>
+        </div>
+
+        <div class="sim-side">
+          <div class="panel-card">
+            <h4>Canlı Sistem Günlüğü (Log)</h4>
+            <div id="log-list" class="log-list">
+              <div class="log-item">PlaySub Web başlatılmaya hazır.</div>
+              <div class="log-item">Tarayıcı Ekran Paylaşımı (Screen Capture API) beklemede...</div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h4>Teknik Özet</h4>
+            <p style="font-size:13px; color:#CBD5E1; margin-bottom:8px;"><strong>Dosya Müdahalesi:</strong> %0 (.exe / .dll dokunulmaz)</p>
+            <p style="font-size:13px; color:#CBD5E1; margin-bottom:8px;"><strong>Çalışma Ortamı:</strong> Doğrudan Tarayıcı (Kurulumsuz Web App)</p>
+            <p style="font-size:13px; color:#CBD5E1;"><strong>Anti-Cheat Uyumu:</strong> Vanguard, EAC, BattlEye Dostu</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="steps-row">
+        <div class="step-card active" onclick="highlightStep(0, this)">
+          <h3>1. Ekran Okuma (OCR)</h3>
+          <p>Altyazı ve menü alanları saniyede onlarca kez hafif OCR ile taranır.</p>
+        </div>
+        <div class="step-card" onclick="highlightStep(1, this)">
+          <h3>2. Yerel AI Çeviri</h3>
+          <p>İnternetsiz yapay zeka modeli metni oyun bağlamına göre Türkçeleştirir.</p>
+        </div>
+        <div class="step-card" onclick="highlightStep(2, this)">
+          <h3>3. Şeffaf Overlay</h3>
+          <p>Çeviri, oyunun kendi arayüzünü bozmadan üst katmanda gösterilir.</p>
+        </div>
+      </div>
+
+      <!-- DETAYLI OYUN İÇİ GÖRÜNÜM & KULLANIM REHBERİ -->
+      <div class="guide-section">
+        <h3 class="guide-title">🎯 Oyun İçinde Nasıl Görünür?</h3>
+        <p class="guide-sub">Gerçekte oyunu oynarken bu web arayüzü ekranda açık durmaz. PlaySub Web, tıpkı <strong>Steam Arayüzü (Shift+Tab)</strong> veya <strong>Discord Overlay</strong> gibi görünmez bir katman olarak çalışır.</p>
+
+        <div style="margin: 22px 0 28px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(168, 85, 247, 0.45); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); background: #070B16;">
+          <img src="7.jpg" alt="PlaySub Web Oyun İçi Şeffaf Overlay Görünümü" style="width: 100%; display: block; object-fit: cover;" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <div style="display:none; padding: 36px 20px; text-align: center; color: #CBD5E1; font-size: 13.5px; border-bottom: 1px dashed #334155;">
+            Görsel henüz eklenmemiş: İndirdiğin oyun içi önizleme görselini <strong>assets/oyun-ici-ornek.jpg</strong> adıyla kaydettiğinde burada görünecektir.
+          </div>
+          <div style="padding: 12px 16px; background: rgba(15, 20, 32, 0.94); font-size: 13px; color: #94A3B8; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <span>Gerçekçi oyun içi görünüm: Çerçevesiz tam ekran modunda tıklama geçirgen Türkçe altyazı katmanı.</span>
+            <span style="color: #C084FC; font-weight: 700; font-size: 12px;">0.09s gecikme • ALT+T</span>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-card">
+            <h4>🪟 Koca Bir Pencere Yok</h4>
+            <p>Oyun ekranını kapatan bir tarayıcı, menü veya kenar çubuğu kesinlikle bulunmaz. Uygulama saatin yanındaki sistem tepsisine küçülür.</p>
+          </div>
+          <div class="info-card">
+            <h4>🖱️ Tıklama Geçirgenliği (Click-Through)</h4>
+            <p>Türkçe altyazı kutusu ekranda görünür ama <strong>fare tıklamaları içinden geçer</strong>. Altyazının olduğu yere ateş etsen veya tıklasan oyun bunu normal algılar; Alt+Tab sorunu yaşanmaz.</p>
+          </div>
+          <div class="info-card">
+            <h4>💬 Sadece Metin Değişir</h4>
+            <p>Oyunun alt kısmında İngilizce altyazı çıktığı an, aynı bölgede yarı saydam ve şık bir şerit içinde Türkçe karşılığı 0.1 sn gecikmeyle belirir.</p>
+          </div>
+          <div class="info-card">
+            <h4>🛡️ Anti-Cheat Dostu Çalışma</h4>
+            <p>Oyunun dosyalarına (.exe / .dll) asla müdahale edilmediği için Vanguard, EAC ve BattlEye gibi koruma sistemlerinde %0 ban riskiyle çalışır.</p>
+          </div>
+        </div>
+
+        <h3 class="guide-title">📋 Ekranda Açıkken Oyun Nasıl Oynanır? (4 Adım)</h3>
+        <p class="guide-sub">Oyuna girmeden önce tek seferlik seçim yapman yeterlidir.</p>
+        <div class="usage-steps">
+          <div class="u-step">
+            <div class="u-num">1</div>
+            <h5>Profili Seç ve Başlat</h5>
+            <p>PlaySub Web'i tarayıcıdan aç, oynayacağın oyunu (ör. Elden Ring) seç ve <strong>Başlat</strong> butonuna bas.</p>
+          </div>
+          <div class="u-step">
+            <div class="u-num">2</div>
+            <h5>Çerçevesiz Tam Ekran</h5>
+            <p>Uygulama arka plana iner. Oyunu <strong>Çerçevesiz Tam Ekran (Borderless Windowed)</strong> modunda aç.</p>
+          </div>
+          <div class="u-step">
+            <div class="u-num">3</div>
+            <h5>0.1 sn Otomatik Çeviri</h5>
+            <p>Hiçbir ek ayar yapmana gerek kalmadan altyazı ve görev metinleri anlık Türkçeye çevrilir.</p>
+          </div>
+          <div class="u-step">
+            <div class="u-num">4</div>
+            <h5>Kısayollarla Yönet</h5>
+            <p>Oyundan çıkmadan (Alt+Tab yapmadan) aşağıdaki klavye kısayollarıyla katmanı kontrol et.</p>
+          </div>
+        </div>
+
+        <h3 class="guide-title">⌨️ Oyun İçi Kısayol Tuşları</h3>
+        <p class="guide-sub">Oyun sırasında tam kontrol sağlamak için kullanabileceğin kısayollar:</p>
+        <div class="hotkeys-grid">
+          <div class="hk-card">
+            <span class="hk-key">ALT + T</span>
+            <p>Anlık çeviriyi duraklatır veya devam ettirir (orijinal İngilizceyi görmek için).</p>
+          </div>
+          <div class="hk-card">
+            <span class="hk-key">ALT + O</span>
+            <p>Oyun içinde yazı boyutu, saydamlık ve konum ayar çubuğunu açıp kapatır.</p>
+          </div>
+          <div class="hk-card">
+            <span class="hk-key">ALT + S</span>
+            <p>Çevrilecek ekran (OCR) bölgesini fareyle yeniden seçmeni sağlar.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SAYFA: OYUN KÜTÜPHANESİ -->
+    <section id="page-games" class="page-view">
+      <div class="page-head">
+        <div class="eyebrow">Oyun Kütüphanesi</div>
+        <h2>Özel Çeviri Profili Hazır Oyunlar</h2>
+        <p>Kategori seçerek veya arama yaparak oyunlara tıklayıp detay penceresini açabilirsin.</p>
+      </div>
+
+      <div class="filter-bar">
+        <button class="f-chip active" onclick="filterByTag('Tümü', this)">Tümü</button>
+        <button class="f-chip" onclick="filterByTag('RPG', this)">RPG</button>
+        <button class="f-chip" onclick="filterByTag('Açık Dünya', this)">Açık Dünya</button>
+        <button class="f-chip" onclick="filterByTag('Yarış', this)">Yarış</button>
+        <button class="f-chip" onclick="filterByTag('Bilim Kurgu', this)">Bilim Kurgu</button>
+        <input id="search-input" class="search-input" type="text" placeholder="Oyun ara (Elden Ring, Cyberpunk...)" oninput="renderGames()" />
+      </div>
+
+      <div id="games-grid" class="games-grid"></div>
+    </section>
+
+    <!-- 4. SAYFA: FİYATLANDIRMA -->
+    <section id="page-pricing" class="page-view">
+      <div class="page-head">
+        <div class="eyebrow">Lisans Planları</div>
+        <h2>Şeffaf ve Oyuncu Dostu Fiyatlandırma</h2>
+        <p>İster aylık abone olun, ister tek seferlik ömür boyu lisans alın.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <div class="p-card">
+          <div class="p-label">Premium Abonelik</div>
+          <div class="p-price">249 TL <span>/ ay</span></div>
+          <p style="font-size:13px; color:var(--muted);">Düzenli oyun oynayanlar için esnek aylık plan.</p>
+          <ul class="p-list">
+            <li>Sınırsız bulut & tarayıcı içi AI çeviri</li>
+            <li>Tüm oyun ve yayın profillerine erişim</li>
+            <li>Kick & OBS canlı yayın altyazısı</li>
+            <li>Öncelikli güncelleme desteği</li>
+          </ul>
+          <button class="btn-outline" style="width:100%; justify-content:center;" onclick="openPlanModal('Premium Abonelik', '249 TL / ay')">Hemen Başla</button>
+        </div>
+
+        <div class="p-card featured">
+          <div class="p-label">En Popüler • Tek Seferlik</div>
+          <div class="p-price">1.999 TL <span>/ ömür boyu</span></div>
+          <p style="font-size:13px; color:var(--muted);">Aylık ödeme olmadan kalıcı PlaySub Web lisansı.</p>
+          <ul class="p-list">
+            <li>Ömür boyu sınırsız kullanım hakkı</li>
+            <li>Gelecekteki tüm sürüm güncellemeleri</li>
+            <li>0.1s düşük gecikme & NPU hızlandırma</li>
+            <li>B2B & yayıncı destek önceliği</li>
+          </ul>
+          <button class="btn-primary" style="width:100%; justify-content:center;" onclick="openPlanModal('Tek Seferlik Lisans', '1.999 TL / ömür boyu')">Lisans Satın Al</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div><strong>PlaySub Web</strong> • Ekrandaki her yazı, olduğu yerde Türkçe.</div>
+    
+  </footer>
+
+  <!-- Modal -->
+  <div id="modal-overlay" class="modal-overlay" onclick="if(event.target===this) closeModal()">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal()">✕</button>
+      <h3 id="modal-title">Başlık</h3>
+      <p id="modal-desc">Açıklama</p>
+      <div id="modal-body" class="modal-box"></div>
+      <button class="btn-primary" style="width:100%; justify-content:center;" onclick="closeModal()">Tamam</button>
+    </div>
+  </div>
+
+  <script>
+    function navigateTo(pageId) {
+      document.querySelectorAll(".page-view").forEach(p => p.classList.remove("active"));
+      document.getElementById("page-" + pageId).classList.add("active");
+      document.querySelectorAll(".nav-tab").forEach(t => {
+        t.classList.toggle("active", t.dataset.page === pageId);
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    const scenes = [
+      {
+        en: 'The elder whispered: "The ancient crystal has awakened once more, beware the shadows..."',
+        tr: 'Yaşlı fısıldadı: "Kadim kristal bir kez daha uyandı, gölgelere dikkat et..."',
+        meta: 'Elden Ring Profili • Yerel AI • Gecikme: 0.09 sn'
+      },
+      {
+        en: 'Quest Updated: Meet Hanako at Embers before nightfall.',
+        tr: 'Görev Güncellendi: Gece çökmeden önce Embers\'ta Hanako ile buluş.',
+        meta: 'Cyberpunk 2077 Profili • Yerel AI • Gecikme: 0.11 sn'
+      },
+      {
+        en: 'You Died — Press any key to respawn at the last Site of Grace.',
+        tr: 'Öldün — Son Lütuf Alanında yeniden doğmak için bir tuşa bas.',
+        meta: 'Elden Ring Profili • Yerel AI • Gecikme: 0.08 sn'
+      }
+    ];
+    let sceneIdx = 0;
+    let engineRunning = false;
+    let overlayVisible = true;
+    let autoTimer = null;
+
+    function addLog(text, type = "") {
+      const list = document.getElementById("log-list");
+      const time = new Date().toLocaleTimeString("tr-TR", { hour12: false });
+      const el = document.createElement("div");
+      el.className = "log-item " + type;
+      el.textContent = "[" + time + "] " + text;
+      list.prepend(el);
+    }
+
+    function startEngine() {
+      if (engineRunning) return;
+      engineRunning = true;
+      document.getElementById("btn-start").disabled = true;
+      document.getElementById("btn-start").style.opacity = "0.5";
+      document.getElementById("btn-stop").disabled = false;
+      document.getElementById("btn-stop").style.opacity = "1";
+
+      const pill = document.getElementById("sim-pill");
+      pill.className = "pill running";
+      pill.textContent = "● MOTOR ÇALIŞIYOR (OCR AKTİF)";
+      document.getElementById("sim-fps").textContent = "FPS: 144 • GPU: %1.2";
+      document.getElementById("ocr-box").classList.add("scanning");
+      if (overlayVisible) document.getElementById("tr-overlay").classList.remove("hidden");
+
+      addLog("OCR taraması başlatıldı (Web Screen Capture API).", "ok");
+      addLog("Web AI çeviri motoru tarayıcıda aktif edildi.", "ok");
+
+      autoTimer = setInterval(() => {
+        if (engineRunning) nextSimScene();
+      }, 4500);
+    }
+
+    function stopEngine() {
+      if (!engineRunning) return;
+      engineRunning = false;
+      clearInterval(autoTimer);
+      document.getElementById("btn-start").disabled = false;
+      document.getElementById("btn-start").style.opacity = "1";
+      document.getElementById("btn-stop").disabled = true;
+      document.getElementById("btn-stop").style.opacity = "0.5";
+
+      const pill = document.getElementById("sim-pill");
+      pill.className = "pill paused";
+      pill.textContent = "● DURDURULDU";
+      document.getElementById("sim-fps").textContent = "FPS: 144 • GPU: %0.1";
+      document.getElementById("ocr-box").classList.remove("scanning");
+      document.getElementById("tr-overlay").classList.add("hidden");
+
+      addLog("Çeviri motoru kullanıcı tarafından durduruldu.", "warn");
+    }
+
+    function nextSimScene() {
+      sceneIdx = (sceneIdx + 1) % scenes.length;
+      const s = scenes[sceneIdx];
+      document.getElementById("sim-en-text").textContent = s.en;
+      document.getElementById("sim-tr-text").textContent = s.tr;
+      document.getElementById("sim-meta").textContent = s.meta;
+      if (engineRunning) addLog("Yeni diyalog yakalandı ve çevrildi.", "ok");
+    }
+
+    function toggleOverlayVisibility() {
+      overlayVisible = !overlayVisible;
+      document.getElementById("btn-overlay-toggle").textContent = overlayVisible ? "Katman: AÇIK" : "Katman: GİZLİ";
+      if (engineRunning && overlayVisible) {
+        document.getElementById("tr-overlay").classList.remove("hidden");
+      } else {
+        document.getElementById("tr-overlay").classList.add("hidden");
+      }
+    }
+
+    function highlightStep(idx, el) {
+      document.querySelectorAll(".step-card").forEach(c => c.classList.remove("active"));
+      el.classList.add("active");
+    }
+
+    const games = [
+      { name: "Elden Ring", tag: "RPG", platform: "Steam", img: "1.jpg", latency: "0.09s", note: "Büyük font ve menü terimleri için özel OCR profili hazır." },
+      { name: "Cyberpunk 2077", tag: "Açık Dünya", platform: "Steam / GOG", img: "2.jpg", latency: "0.11s", note: "Neon arka planlarda yüksek kontrastlı metin okuma aktif." },
+      { name: "Forza Horizon 5", tag: "Yarış", platform: "Xbox PC", img: "3.jpg", latency: "0.08s", note: "Hızlı menü ve araç ayar ekranları için optimize edildi." },
+      { name: "The Witcher 3: Wild Hunt", tag: "RPG", platform: "Steam / GOG", img: "4.jpg", latency: "0.10s", note: "Diyalog ve görev defteri çevirisi tam uyumlu." },
+      { name: "Starfield", tag: "Bilim Kurgu", platform: "Xbox PC", img: "5.jpg", latency: "0.12s", note: "Geniş diyalog ve envanter metinleri için yerel AI paketi hazır." },
+      { name: "Red Dead Redemption 2", tag: "Açık Dünya", platform: "Rockstar / Steam", img: "6.jpg", latency: "0.10s", note: "Alt yazı ve kamp görev bildirimleri sorunsuz algılanır." },
+      { name: "Baldur's Gate 3", tag: "RPG", platform: "Steam / GOG", img: "8.jpg", latency: "0.09s", note: "Uzun diyalog ağaçları ve yetenek açıklamaları için optimize edildi." },
+      { name: "God of War Ragnarök", tag: "Açık Dünya", platform: "Steam / Epic", img: "9.jpg", latency: "0.08s", note: "Sinematik altyazılar ve kodeks notları anlık çevrilir." },
+      { name: "Hogwarts Legacy", tag: "RPG", platform: "Steam / Epic", img: "10.jpg", latency: "0.10s", note: "Büyü isimleri ve görev günlükleri için özel sözlük dahil." },
+      { name: "Ghost of Tsushima", tag: "Açık Dünya", platform: "Steam / Epic", img: "11.jpg", latency: "0.09s", note: "Minimalist arayüz ve ara sahne altyazılarıyla tam uyumlu." },
+      { name: "Mass Effect Legendary", tag: "Bilim Kurgu", platform: "Steam / EA App", img: "12.jpg", latency: "0.10s", note: "Seçimli diyalog çarkı ve kodeks çevirisi desteklenir." },
+      { name: "Assetto Corsa Competizione", tag: "Yarış", platform: "Steam", img: "13.jpg", latency: "0.07s", note: "Araç kurulum (setup) menüleri ve yarış bildirimleri hızlı taranır." }
+    ];
+
+    let activeTag = "Tümü";
+    function filterByTag(tag, el) {
+      activeTag = tag;
+      document.querySelectorAll(".f-chip").forEach(c => c.classList.remove("active"));
+      el.classList.add("active");
+      renderGames();
+    }
+
+    function renderGames() {
+      const q = document.getElementById("search-input").value.toLowerCase();
+      const list = games.filter(g => (activeTag === "Tümü" || g.tag === activeTag) && g.name.toLowerCase().includes(q));
+      const grid = document.getElementById("games-grid");
+      grid.innerHTML = list.map(g => `
+        <div class="g-card" onclick="openGameModal('${g.name}')">
+          <div class="g-cover">
+            <img src="${g.img}" alt="${g.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+            <div class="g-fallback">Görsel eksik:<br/><strong>${g.img}</strong></div>
+          </div>
+          <div class="g-body">
+            <div class="g-title">${g.name}</div>
+            <div class="g-meta">
+              <span class="badge blue">EN → TR</span>
+              <span class="badge green">${g.tag}</span>
+            </div>
+            <div class="g-platform">${g.platform} • Detaylar için tıkla</div>
+          </div>
+        </div>
+      `).join("");
+    }
+    renderGames();
+
+    function openModal(title, desc, bodyHtml) {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-desc").textContent = desc;
+      document.getElementById("modal-body").innerHTML = bodyHtml;
+      document.getElementById("modal-overlay").classList.add("open");
+    }
+    function closeModal() {
+      document.getElementById("modal-overlay").classList.remove("open");
+    }
+    function openGameModal(name) {
+      const g = games.find(x => x.name === name);
+      openModal(
+        g.name + " — Çeviri Profili",
+        g.note,
+        `<strong>Platform:</strong> ${g.platform}<br/><strong>Tür:</strong> ${g.tag}<br/><strong>Ort. Gecikme:</strong> ${g.latency}<br/><strong>Görsel Yolu:</strong> ${g.img}`
+      );
+    }
+    function openPlanModal(planName, price) {
+      openModal(
+        planName,
+        "PlaySub Web lisans seçiminiz kaydedildi (demo arayüz).",
+        `<strong>Seçilen Plan:</strong> ${planName}<br/><strong>Ücret:</strong> ${price}<br/><strong>Kapsam:</strong> Sınırsız tarayıcı içi AI çeviri & Kick/OBS çıkışı.`
+      );
+    }
+    function openDownloadModal() {
+      openModal(
+        "PlaySub Web v1.0 — Canlı Başlat",
+        "Kurulum gerektirmeyen tarayıcı tabanlı web uygulaması (demo sürüm).",
+        `<strong>Platform:</strong> Tüm güncel tarayıcılar (Chrome, Edge, Safari)<br/><strong>Kurulum:</strong> Yok — Doğrudan link üzerinden çalışır<br/><strong>Özellik:</strong> Ekran paylaşımı ile anlık altyazı çevirisi.`
+      );
+    }
+  </script>
+</body>
+</html>
